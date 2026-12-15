@@ -6,6 +6,7 @@ Django serves the built React app, so there is still one site to deploy. Staff p
 - `frontend/` is the React source. `npm run build` writes it to `core/static/app/` (git-ignored).
 - `core/spa.py` serves that build for every public URL (same URLs as before). For each request it also puts into the HTML the page's own
   `<title>`, description and Open Graph image (WhatsApp/Google previews), the site settings, and the page's data, so the first screen needs no extra API call.
+  The static frontend entry point also includes a default Open Graph image for crawlers on Netlify, where page metadata cannot be rendered per request.
 - `core/site_api.py` is the JSON API the React app uses (`/api/site/...`). Forms are described to React straight from `core/forms.py`
   and validated by the same Django forms, so field rules live in one place. The older mobile API in `core/api.py` is unchanged.
 - Colours, spacing and animations are the same Tailwind setup as before (`frontend/tailwind.config.js`, `frontend/src/index.css`).
