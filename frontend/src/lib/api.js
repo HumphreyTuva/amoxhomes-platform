@@ -20,8 +20,12 @@ let boot = withLocalImages(readJson('amox-boot'));
 let preload = readJson('amox-preload') || {};
 
 export const getBoot = () => boot;
-export async function loadBoot() {            // only used by `npm run dev`, where Django does not render index.html
-  if (!boot) boot = withLocalImages(await (await fetch('/api/site/boot/')).json());
+export async function loadBoot() {            // used when the HTML does not contain Django's preloaded boot data
+  if (!boot) {
+    const response = await fetch('/api/site/boot/', { headers: { Accept: 'application/json' }, cache: 'no-store' });
+    if (!response.ok) throw new Error(`Boot API returned HTTP ${response.status}`);
+    boot = withLocalImages(await response.json());
+  }
   return boot;
 }
 export const expirePreload = () => { preload = {}; };   // after the first client-side navigation, always ask the server

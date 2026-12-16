@@ -19,8 +19,25 @@ function RequestPage() {
 
 export default function App() {
   const [ready, setReady] = useState(!!getBoot());
-  useEffect(() => { if (!ready) loadBoot().then(() => setReady(true)); }, [ready]);
-  if (!ready) return null;
+  const [bootError, setBootError] = useState(false);
+  const [retry, setRetry] = useState(0);
+  useEffect(() => {
+    if (ready) return;
+    let active = true;
+    loadBoot()
+      .then(() => { if (active) { setBootError(false); setReady(true); } })
+      .catch(() => { if (active) setBootError(true); });
+    return () => { active = false; };
+  }, [ready, retry]);
+  if (!ready) return (
+    <main className="min-h-screen grid place-items-center bg-mist px-5 py-12 text-center">
+      <section className="max-w-md rounded-2xl bg-white p-7 shadow-sm" aria-live="polite">
+        <h1 className="text-xl font-extrabold text-navy">{bootError ? 'AMOXHomes is temporarily unavailable' : 'Loading AMOXHomes…'}</h1>
+        <p className="mt-2 text-slate-600">{bootError ? 'We could not connect to the site right now. Please try again in a moment.' : 'Connecting to the site…'}</p>
+        {bootError && <button type="button" onClick={() => { setBootError(false); setRetry((n) => n + 1); }} className="mt-5 rounded-full bg-brand px-5 py-2.5 font-semibold text-white">Try again</button>}
+      </section>
+    </main>
+  );
 
   return (
     <Layout>
