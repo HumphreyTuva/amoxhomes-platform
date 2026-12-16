@@ -2,6 +2,7 @@ __pycache__/
 *.py[cod]
 venv/
 .venv/
+backend/.venv/
 .env
 .env.*
 db.sqlite3
@@ -9,8 +10,9 @@ db.sqlite3
 staticfiles/
 media/
 node_modules/
+dist/
 .DS_Store
 .idea/
 .vscode/
 
-core/static/app/
+backend/core/static/app/

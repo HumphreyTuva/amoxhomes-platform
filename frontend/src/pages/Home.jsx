@@ -16,7 +16,7 @@ export default function Home() {
 
   return (
     <>
-      <section className="relative isolate overflow-hidden text-white min-h-[880px] md:min-h-[600px] flex items-start md:items-center">
+      <section className="relative isolate overflow-hidden bg-navy text-white min-h-[880px] md:min-h-[600px] flex items-start md:items-center">
         <picture>
           <source media="(min-width:768px)" srcSet={b.assets.hero_desktop} />
           <img src={b.assets.hero_mobile} alt="A student with her books looking over the Malindi coastline" width="720" height="1298" fetchPriority="high" className="absolute inset-0 -z-20 h-full w-full object-cover md:object-[50%_30%] kb" />

@@ -5,7 +5,7 @@ const readJson = (id) => {
 };
 
 // Images that ship with the frontend (frontend/public/img). They load from the same host as the page
-// (Netlify's CDN, or Django's /static/app/), so they never wait for the API or for PythonAnywhere.
+// (Vite in development, or Django's /static/app/), so they never wait for the API.
 const IMG = {
   hero_desktop: 'hero-desktop.webp', hero_mobile: 'hero-mobile.webp', logo: 'logo-sm.png', menu_house: 'menu-house.webp',
   internet: 'services/internet.webp', gas: 'services/gas.webp', items: 'services/items.webp', moving: 'services/moving.webp', other: 'services/other.webp',

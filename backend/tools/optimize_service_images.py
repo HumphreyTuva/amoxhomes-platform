@@ -4,7 +4,7 @@ Reads the photos in  media/service-images/  (bed, gas, internet, move, service -
 and writes small WebP copies into  core/static/core/services/  where the site serves them from.
 
 Run once from the project root:
-    python tools/optimize_service_images.py
+    python backend/tools/optimize_service_images.py
 """
 from pathlib import Path
 from PIL import Image, ImageOps

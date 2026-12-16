@@ -1,64 +1,80 @@
-# AMOXHomes (Django + React)
-Public website: **React** (Vite, Tailwind, React Router) in `frontend/`. Backend: **Django + DRF** (models, admin, staff console, JSON API).
-Django serves the built React app, so there is still one site to deploy. Staff pages (`/console/`, `/admin/`) are unchanged Django pages.
+# AMOXHomes
 
-## How the pieces fit
-- `frontend/` is the React source. `npm run build` writes it to `core/static/app/` (git-ignored).
-- `core/spa.py` serves that build for every public URL (same URLs as before). For each request it also puts into the HTML the page's own
-  `<title>`, description and Open Graph image (WhatsApp/Google previews), the site settings, and the page's data, so the first screen needs no extra API call.
-  The static frontend entry point also includes a default Open Graph image for crawlers on Netlify, where page metadata cannot be rendered per request.
-- `core/site_api.py` is the JSON API the React app uses (`/api/site/...`). Forms are described to React straight from `core/forms.py`
-  and validated by the same Django forms, so field rules live in one place. The older mobile API in `core/api.py` is unchanged.
-- Colours, spacing and animations are the same Tailwind setup as before (`frontend/tailwind.config.js`, `frontend/src/index.css`).
+The repository is organized into two application folders:
 
-## Run locally
+- `frontend/` contains the React, Vite and Tailwind source. Production builds are served by Django.
+- `backend/` contains the Django project (`amox/`), app (`core/`), management script, requirements, local media/database and backend tools.
+
+The root contains the shared `build.sh` script and this guide.
+
+## Local setup
+
+From the repository root, create a Python environment and install backend dependencies:
+
+```powershell
+py -m venv .venv
+.venv\Scripts\Activate.ps1
+pip install -r backend/requirements.txt
+python backend/manage.py migrate
+python backend/manage.py createsuperuser
 ```
-# 1) backend
-python -m venv .venv && source .venv/bin/activate        # Windows: .venv\Scripts\activate
-pip install -r requirements.txt
-python manage.py migrate
-python manage.py createsuperuser
-python manage.py seed_demo          # optional sample listings
-# 2) frontend, one of:
-(cd frontend && npm install && npm run build) && python manage.py runserver     # site at http://127.0.0.1:8000
-#    or, while editing React code (hot reload):  python manage.py runserver   and in another terminal   cd frontend && npm run dev   -> http://localhost:5173
+
+Optionally load sample data, then start Django:
+
+```powershell
+python backend/manage.py seed_demo
+python backend/manage.py runserver
 ```
-Admin: /admin/ · Staff console: /console/ · Mobile API: /api/ · Sitemap: /sitemap.xml
-If you see "Frontend not built yet", run the npm build above.
 
-## How it works
-- Every form saves a **Lead** (status: New > Contacted > House suggested > Viewing arranged > Connected > Completed > Closed), then offers a WhatsApp click-to-chat with the details pre-filled.
-- Landlord submissions arrive as **pending** properties with 2 photos. In Admin use the actions: approve, reject, mark AMOX Verified, feature, mark unavailable.
-- Photos are converted to WebP (max 1400px) with 480px thumbnails on upload.
-- Institution pages (`/houses/near/<slug>/`) sort by distance. Add institutions and per-house distances in Admin.
-- API for mobile apps: `GET /api/properties/?type=Bedsitter&max_rent=8000&near=mku-malindi`, `GET /api/institutions/`, `POST /api/leads/` (throttled).
+Build the React frontend into Django's static files:
 
-## Production
-Set `DEBUG=0`, `SECRET_KEY`, `ALLOWED_HOSTS`, `CSRF_TRUSTED_ORIGINS`, `DATABASE_URL=postgres://...`. Then run `./build.sh` (builds React, runs `collectstatic`) and start `gunicorn amox.wsgi`.
-The host needs Node.js 18+ only at build time. Serve `media/` via your host or object storage.
+```powershell
+cd frontend
+npm ci
+npm run build
+cd ..
+python backend/manage.py runserver
+```
 
-## Not built yet (Phase 2)
-Landlord/user accounts and dashboards, reviews, maps, search-term analytics, notifications.
+For frontend hot reload, run Django in one terminal and Vite in another. From `frontend/`, point its API proxy at local Django before starting Vite:
 
-## Building the staff-console CSS
-The staff console and the server 404 page still use compiled Tailwind CSS (`core/static/core/site.css`). After changing the console templates, rebuild it:
+```powershell
+$env:API_PROXY_TARGET = 'http://127.0.0.1:8000'
+npm run dev
+```
 
-    npm i -D tailwindcss@3
-    npx tailwindcss -c tailwind.config.js -i core/static/src/input.css -o core/static/core/site.css --minify
+Admin is at `/admin/`, staff console at `/console/`, and the mobile API at `/api/`.
 
-Hero images live in `core/static/core/` (`hero-desktop.webp`, `hero-mobile.webp`, `og.jpg`).
+## Build and deployment
 
-## Quick start (local)
-    python -m venv venv && venv\Scripts\activate     # Windows (use: source venv/bin/activate on Mac/Linux)
-    pip install -r requirements.txt
-    python manage.py migrate
-    python manage.py createsuperuser
-    python manage.py seed_demo          # sample houses
-    python manage.py seed_partners      # sample partners (labelled "demo", delete before launch)
-    python manage.py runserver
+- `cd frontend && npm run build` creates `backend/core/static/app/` for Django.
+- `./build.sh` installs frontend dependencies, builds React, and runs Django `collectstatic`.
 
-Admin: /admin/  ·  Staff dashboard: /dashboard/
+For a Django host, install `backend/requirements.txt`, configure `SECRET_KEY`, `ALLOWED_HOSTS`, `CSRF_TRUSTED_ORIGINS` and `DATABASE_URL`, and start Gunicorn with the backend directory on its import path, for example:
 
-## Going live (environment variables)
-SECRET_KEY, ALLOWED_HOSTS (comma separated), CSRF_TRUSTED_ORIGINS (https URL of the site), DATABASE_URL (optional),
-EMAIL_HOST, EMAIL_HOST_USER, EMAIL_HOST_PASSWORD (lead alert emails). The live server will not start without SECRET_KEY and ALLOWED_HOSTS.
+```sh
+gunicorn --chdir backend amox.wsgi
+```
+
+The host must build the frontend before serving Django. Keep uploaded `backend/media/` files on persistent storage or an object store.
+
+When upgrading an existing deployment, Git will not move its ignored SQLite database or uploaded media. Before restarting the new layout, either move the old `db.sqlite3` and `media/` into `backend/`, or point `DATABASE_URL` at the existing database and set `MEDIA_ROOT` to the existing media directory.
+
+## Backend Tailwind CSS
+
+The Django staff console uses `backend/core/static/core/site.css`. Rebuild it after changing console templates:
+
+```sh
+cd backend
+npx tailwindcss -c tailwind.config.js -i core/static/src/input.css -o core/static/core/site.css --minify
+```
+
+## Image preparation
+
+Place source service images in `backend/media/service-images/`, then run:
+
+```sh
+python backend/tools/optimize_service_images.py
+```
+
+The script writes optimized WebP files under `backend/core/static/core/services/`.

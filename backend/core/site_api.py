@@ -317,7 +317,7 @@ def post_review(request):
     return JsonResponse({"ok": False, "error": True}, status=400)
 
 urlpatterns = [
-    path("boot/", ensure_csrf_cookie(_json(boot_data))),   # sets the CSRF cookie when the page is not served by Django (e.g. Netlify)
+    path("boot/", ensure_csrf_cookie(_json(boot_data))),   # also sets CSRF when the frontend is served separately in development
     path("home/", _json(home_data)),
     path("houses/", _json(houses_data)),
     path("houses/near/<slug:institution>/", _json(houses_data)),

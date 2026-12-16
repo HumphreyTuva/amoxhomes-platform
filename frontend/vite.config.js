@@ -1,15 +1,14 @@
 import { defineConfig } from 'vite';
 import react from '@vitejs/plugin-react';
 
-const API = 'https://amoxhomes.pythonanywhere.com';         // where /api, /media etc. are forwarded in dev
+const API = process.env.API_PROXY_TARGET || 'https://amoxhomes.pythonanywhere.com'; // override with http://127.0.0.1:8000 for local Django
 
-// `npm run build` creates frontend/dist for deployment platforms such as Netlify.
-// `npm run build:django` creates ../core/static/app for Django.
-// Dev (npm run dev): serves on :5173 and forwards /api, /media, /static, /admin, /console to PythonAnywhere.
+// Production builds are served by Django from ../backend/core/static/app.
+// Dev (npm run dev): serves on :5173 and forwards API routes to the configured backend.
 export default defineConfig(({ command }) => ({
   plugins: [react()],
-  base: '/',
-  build: { outDir: 'dist', emptyOutDir: true },
+  base: command === 'build' ? '/static/app/' : '/',
+  build: { outDir: '../backend/core/static/app', emptyOutDir: true },
   server: {
     port: 5173,
     proxy: Object.fromEntries(
